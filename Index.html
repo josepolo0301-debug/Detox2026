@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libre & Vital 2026</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --primary: #27ae60; --secondary: #2980b9; --bg: #f8f9fa; --text: #2c3e50; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; }
+        .app-card { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.08); }
+        .header { text-align: center; margin-bottom: 20px; }
+        .progress-circle { width: 100px; height: 100px; border-radius: 50%; background: #eee; margin: auto; display: flex; align-items: center; justify-content: center; font-size: 1.5em; font-weight: bold; color: var(--primary); position: relative; border: 8px solid #eee; transition: 0.3s; }
+        .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+        .stat-box { background: #f1f4f7; padding: 15px; border-radius: 12px; text-align: center; }
+        .stat-val { display: block; font-size: 1.3em; font-weight: bold; color: var(--secondary); }
+        .week-title { background: var(--secondary); color: white; padding: 10px; border-radius: 8px; margin: 20px 0 10px; font-size: 0.9em; }
+        .day-item { display: flex; align-items: center; padding: 12px; border-bottom: 1px solid #eee; }
+        .day-item:last-child { border: none; }
+        input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary); margin-right: 15px; cursor: pointer; }
+        .day-info { flex-grow: 1; }
+        .day-label { font-weight: 600; display: block; }
+        .day-task { font-size: 0.85em; color: #7f8c8d; }
+        .completed { opacity: 0.6; background: #f9fff9; }
+        .completed .day-label { text-decoration: line-through; }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <div class="header">
+        <h1>Libre & Vital 2026</h1>
+        <div class="progress-circle" id="circle">0%</div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-box">
+            <span class="stat-val" id="daysDone">0</span>
+            <span>Días Logrados</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-val" id="moneySaved">$0</span>
+            <span>Ahorro Est.</span>
+        </div>
+    </div>
+
+    <div id="planContent"></div>
+</div>
+
+<script>
+    // Configura aquí cuánto gastabas en promedio por día en alcohol
+    const GASTO_DIARIO = 10; // Ejemplo: 10 USD o 10.000 CLP
+
+    const plan = [
+        { semana: "SEMANA 1: HIDRATACIÓN", dias: [
+            { d: "Lun 5 Ene", t: "3L Agua + Huevos" }, { d: "Mar 6 Ene", t: "Vit B12 + Caldo" },
+            { d: "Mie 7 Ene", t: "Brócoli/Crucíferas" }, { d: "Jue 8 Ene", t: "Agua Mineral/Limón" },
+            { d: "Vie 9 Ene", t: "Espárragos/Pescado" }, { d: "Sab 10 Ene", t: "Caminata Suave" },
+            { d: "Dom 11 Ene", t: "Prep. Comidas" }
+        ]},
+        { semana: "SEMANA 2: DIGESTIÓN", dias: [
+            { d: "Lun 12 Ene", t: "Probióticos/Kéfir" }, { d: "Mar 13 Ene", t: "Cero Azúcares" },
+            { d: "Mie 14 Ene", t: "Ejercicio 30 min" }, { d: "Jue 15 Ene", t: "Cena Triptófano" },
+            { d: "Vie 16 Ene", t: "Higiene de Sueño" }, { d: "Sab 17 Ene", t: "Chucrut/Kimchi" },
+            { d: "Dom 18 Ene", t: "Sales Epsom" }
+        ]},
+        { semana: "SEMANA 3: HÍGADO", dias: [
+            { d: "Lun 19 Ene", t: "Diente de León" }, { d: "Mar 20 Ene", t: "Alcachofas" },
+            { d: "Mie 21 Ene", t: "Frutos Secos" }, { d: "Jue 22 Ene", t: "Té Verde" },
+            { d: "Vie 23 Ene", t: "Cardio Moderado" }, { d: "Sab 24 Ene", t: "Hobby/Lectura" },
+            { d: "Dom 25 Ene", t: "Meditación" }
+        ]},
+        { semana: "SEMANA 4: CONSOLIDACIÓN", dias: [
+            { d: "Lun 26 Ene", t: "Eval. Energía" }, { d: "Mar 27 Ene", t: "Plan Social" },
+            { d: "Mie 28 Ene", t: "Legumbres" }, { d: "Jue 29 Ene", t: "Mocktails" },
+            { d: "Vie 30 Ene", t: "Celebración" }, { d: "Sab 31 Ene", t: "Eval. Ahorro" },
+            { d: "Dom 1 Feb", t: "Plan Mantenimiento" }
+        ]}
+    ];
+
+    function render() {
+        let html = '';
+        let globalId = 0;
+        plan.forEach(s => {
+            html += `<div class="week-title">${s.semana}</div>`;
+            s.dias.forEach(d => {
+                const isChecked = localStorage.getItem('detox-'+globalId) === 'true';
+                html += `
+                    <div class="day-item ${isChecked ? 'completed' : ''}">
+                        <input type="checkbox" id="check-${globalId}" ${isChecked ? 'checked' : ''} onchange="save(${globalId})">
+                        <div class="day-info">
+                            <span class="day-label">${d.d}</span>
+                            <span class="day-task">${d.t}</span>
+                        </div>
+                    </div>`;
+                globalId++;
+            });
+        });
+        document.getElementById('planContent').innerHTML = html;
+        updateStats();
+    }
+
+    function save(id) {
+        const cb = document.getElementById('check-'+id);
+        localStorage.setItem('detox-'+id, cb.checked);
+        if(cb.checked) confetti({ particleCount: 150, spread: 60, origin: { y: 0.7 } });
+        render();
+    }
+
+    function updateStats() {
+        const total = 28;
+        let done = 0;
+        for(let i=0; i<total; i++) {
+            if(localStorage.getItem('detox-'+i) === 'true') done++;
+        }
+        const p = Math.round((done/total)*100);
+        document.getElementById('circle').innerText = p + '%';
+        document.getElementById('circle').style.borderColor = p === 100 ? '#27ae60' : '#eee';
+        document.getElementById('daysDone').innerText = done;
+        document.getElementById('moneySaved').innerText = '$' + (done * GASTO_DIARIO);
+    }
+
+    render();
+</script>
+</body>
+</html>
